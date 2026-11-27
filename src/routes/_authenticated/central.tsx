@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { QRCodeSVG } from "qrcode.react";
 import {
   AlertTriangle,
   Camera,
@@ -46,7 +45,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCurrentEvent } from "@/hooks/useEvents";
 import { useCorrectionAccess } from "@/hooks/useCorrectionAccess";
 import {
-  athleteQrUrl,
   formatDate,
   formatDateTime,
   formatTime,
@@ -1041,15 +1039,17 @@ function Central() {
                 </div>
               )}
 
-              <div className="grid gap-6 p-5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:p-6">
-                <div className="bg-primary/5 flex flex-col items-center justify-center gap-3 rounded-2xl border border-primary/10 p-5">
-                  <div className="bg-white p-3 rounded-xl shadow-sm">
-                    <QrCodePlaceholder value={selected.id} size={120} />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-primary text-7xl font-extrabold leading-none">{selected.bib_number || "—"}</p>
-                    <p className="text-muted-foreground text-sm uppercase tracking-wide mt-2">Número</p>
-                  </div>
+              <div className="grid gap-6 p-5 sm:grid-cols-[15rem_minmax(0,1fr)] sm:p-6">
+                <div className="bg-primary/10 border-primary/20 [container-type:inline-size] flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4">
+                  <p className="text-muted-foreground text-center text-xs font-bold uppercase tracking-[0.18em]">
+                    Número de peito
+                  </p>
+                  <p
+                    className="text-primary max-w-full whitespace-nowrap text-center font-extrabold leading-none tracking-tight"
+                    style={{ fontSize: bibFontClamp(selected.bib_number) }}
+                  >
+                    {selected.bib_number || "—"}
+                  </p>
                 </div>
 
                 <div className="space-y-4">
@@ -1350,13 +1350,10 @@ function Central() {
   );
 }
 
-function QrCodePlaceholder({ value, size = 120 }: { value: string; size?: number }) {
-  const url = athleteQrUrl("", value);
-  return (
-    <div className="rounded-lg">
-      <QRCodeSVG value={url} size={size} level="M" includeMargin={false} />
-    </div>
-  );
+function bibFontClamp(bib: string | null): string {
+  const len = Math.max((bib ?? "").trim().length || 1, 1);
+  const cqw = Math.min(150 / len, 38);
+  return `clamp(2.75rem, ${cqw.toFixed(1)}cqw, 8.5rem)`;
 }
 
 function StatCard({

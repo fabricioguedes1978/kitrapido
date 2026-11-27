@@ -57,3 +57,4 @@
 - [x] Validar registro, correção e resolução preservando entregas e auditoria.
 
 - [x] Banner de kit retirado no check-in do atleta: mostrar nome de quem retirou (atleta ou terceiro) com destaque
+- [x] Retirar o QR Code da ficha na Central de Entrega e ampliar o número de peito; painel verificado em desktop e celular sem corte do número.
