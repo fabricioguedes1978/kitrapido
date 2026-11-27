@@ -1040,13 +1040,12 @@ function Central() {
               )}
 
               <div className="grid gap-6 p-5 sm:grid-cols-[15rem_minmax(0,1fr)] sm:p-6">
-                <div className="bg-primary/10 border-primary/20 [container-type:inline-size] flex min-h-[9rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4">
-                  <p className="text-muted-foreground text-center text-xs font-bold uppercase tracking-[0.18em]">
+                <div className="bg-primary/10 border-primary/20 [container-type:inline-size] flex min-h-[12rem] flex-col items-center justify-center gap-4 rounded-2xl border-2 p-4">
+                  <p className="text-primary text-center text-base font-extrabold uppercase tracking-normal">
                     Número de peito
                   </p>
                   <p
-                    className="text-primary max-w-full whitespace-nowrap text-center font-extrabold leading-none tracking-tight"
-                    style={{ fontSize: bibFontClamp(selected.bib_number) }}
+                    className={cn("text-primary max-w-full text-center font-extrabold leading-none tracking-normal", bibFontClass(selected.bib_number))}
                   >
                     {selected.bib_number || "—"}
                   </p>
@@ -1350,10 +1349,14 @@ function Central() {
   );
 }
 
-function bibFontClamp(bib: string | null): string {
+function bibFontClass(bib: string | null): string {
   const len = Math.max((bib ?? "").trim().length || 1, 1);
-  const cqw = Math.min(150 / len, 38);
-  return `clamp(2.75rem, ${cqw.toFixed(1)}cqw, 8.5rem)`;
+  if (len <= 2) return "whitespace-nowrap text-[min(68cqw,10rem)]";
+  if (len === 3) return "whitespace-nowrap text-[min(48cqw,10rem)]";
+  if (len === 4) return "whitespace-nowrap text-[min(36cqw,10rem)]";
+  if (len === 5) return "whitespace-nowrap text-[min(29cqw,10rem)]";
+  if (len === 6) return "whitespace-nowrap text-[min(24cqw,10rem)]";
+  return "break-all text-3xl";
 }
 
 function StatCard({
