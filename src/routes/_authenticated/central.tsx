@@ -1087,7 +1087,7 @@ function Central() {
                     <Info label="Tipo de Kit" value={selected.kit_type} />
                     <Info label="Tamanho da Camiseta" value={selected.shirt_size} />
                     <Info label="Modalidade" value={selected.modality} pending />
-                    <Info label="Categoria" value={selected.category} pending />
+                    <Info label="Categoria" value={selected.category} />
                     <Info label="Cidade" value={selected.city} />
                     <Info label="Inscrição" value={selected.registration_number} />
                     {extras.map((f) => (
