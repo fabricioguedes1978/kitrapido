@@ -888,6 +888,15 @@ export type Database = {
           invite_id: string
         }[]
       }
+      get_open_athlete_correction: {
+        Args: { _athlete_id: string; _event_id: string }
+        Returns: {
+          created_at: string
+          observation: string
+          request_id: string
+          requested_by_name: string
+        }[]
+      }
       has_event_access: { Args: { _event_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -1027,6 +1036,14 @@ export type Database = {
         Returns: boolean
       }
       shares_managed_event: { Args: { _user_id: string }; Returns: boolean }
+      submit_athlete_correction: {
+        Args: { _athlete_id: string; _event_id: string; _observation: string }
+        Returns: {
+          appended: boolean
+          observation: string
+          request_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "organizer" | "attendant"

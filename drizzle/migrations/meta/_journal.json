@@ -85,6 +85,13 @@
       "when": 1796517551032,
       "tag": "0011_allow_bib_and_shirt_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796519715657,
+      "tag": "0012_merge_athlete_correction_requests",
+      "breakpoints": true
     }
   ]
 }
