@@ -11,7 +11,8 @@
 
 - Keep USB QR reading as an opt-in mode in the Central, with automatic recognition and refocus after delivery; this avoids competing with camera scanning and manual search.
 - Decode complete QR credentials in a browser-safe pure module; tolerate keyboard punctuation changes only for USB input and validate the event roster before opening an athlete.
-- Store athlete correction requests separately from deliveries; resolve allowlisted personal-data corrections atomically through an event-manager-authorized database function, preserving kit, stock and delivery records.
+- Store athlete correction requests separately from deliveries; resolve allowlisted personal-data, bib and shirt corrections atomically through an event-manager-authorized database function, preserving existing kit, stock and delivery records.
+- Share live event-scoped bib availability checks between athlete editing and correction resolution, and serialize database bib assignment checks; this prevents stale UI checks or simultaneous operators from assigning the same number.
 - Cascade correction requests when their event or athlete is deliberately deleted; this keeps existing deletion flows working without changing audit-log retention or delete permissions.
 - Enforce correction submission deadlines in both RLS and a shared deadline-aware UI hook; retain the administrator override and all original ownership checks.
 - Keep imported missing athlete fields nullable and render a shared noninteractive pending indicator; validate completeness on manual creation and personal-data editing without blocking delivery status updates.

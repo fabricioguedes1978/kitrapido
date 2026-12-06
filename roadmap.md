@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Incluir camisa e troca de número nas pendências, retirar e-mail e preservar os demais campos.
+- [ ] Verificar disponibilidade do número antes de salvar em Atletas e Pendências, com proteção no banco e testes.
+- [ ] Validar resolução completa sem alterar entregas existentes.
+
 - [x] Ampliar o número de peito e seu título somente na prévia; imagens reais conferidas no computador e celular, sem corte nem erros, sem publicar.
 
 - [x] Corrigir somente a consulta da contagem e a porcentagem na Central; acesso real confirmou 1.457 entregues, 2.734 restantes, 4.191 inscritos e 35%, iguais ao Relatório, sem alterar gravação, estoque ou registros existentes.

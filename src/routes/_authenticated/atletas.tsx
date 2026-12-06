@@ -25,6 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentEvent } from "@/hooks/useEvents";
+import { useBibAvailability } from "@/hooks/useBibAvailability";
 import {
   KIT_STATUS,
   downloadBlob,
@@ -44,6 +45,8 @@ export const Route = createFileRoute("/_authenticated/atletas")({
       { name: "description", content: "Importe, cadastre e acompanhe os atletas inscritos no evento." },
       { property: "og:title", content: "Atletas — Kit Rápido" },
       { property: "og:description", content: "Base de inscritos com importação de CSV e Excel." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -237,6 +240,8 @@ function Atletas() {
   const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [changingBib, setChangingBib] = useState(false);
+  const bibCheck = useBibAvailability(eventId, editingId, form.bib_number, newOpen);
   const [dupWarning, setDupWarning] = useState<string | null>(null);
   const [modalityOther, setModalityOther] = useState(false);
   const [categoryOther, setCategoryOther] = useState(false);
@@ -353,6 +358,7 @@ function Atletas() {
     });
     setEditingId(null);
     setDupWarning(null);
+    setChangingBib(false);
     setModalityOther(false);
     setCategoryOther(false);
     setShirtOther(false);
@@ -414,6 +420,7 @@ function Atletas() {
     setCustomCategory(categoryKnown ? "" : category);
     setCustomShirt(shirtKnown ? "" : (a.shirt_size ?? ""));
     setEditingId(a.id);
+    setChangingBib(false);
     setDupWarning(null);
     setNewOpen(true);
   }
@@ -700,6 +707,7 @@ function Atletas() {
 
   async function saveAthlete() {
     if (!eventId) return;
+    if (!bibCheck.canSave) { toast.error(bibCheck.message); return; }
     const missing: string[] = [];
     if (!form.name.trim()) missing.push("nome");
     if (!form.birth_date) missing.push("data de nascimento");
@@ -726,11 +734,12 @@ function Atletas() {
     const cpf = form.cpf ? onlyDigits(form.cpf) : null;
     const bib = form.bib_number.trim() || null;
     if (bib) {
-      const { data: dups } = await supabase
+      const { data: dups, error: checkError } = await supabase
         .from("athletes")
         .select("id,name,bib_number")
         .eq("event_id", eventId)
         .eq("bib_number", bib);
+      if (checkError) { toast.error("Não foi possível verificar o número. Tente novamente."); return; }
       const dupBib = (dups ?? []).find((d) => d.id !== editingId);
       if (dupBib) {
         const msg = `O nº ${bib} já está em uso neste evento (${dupBib.name}).`;
@@ -781,6 +790,7 @@ function Atletas() {
       userName: profile?.name ?? null,
     });
     await qc.invalidateQueries({ queryKey: ["athletes", eventId] });
+    await qc.invalidateQueries({ queryKey: ["bib-availability", eventId] });
     setNewOpen(false);
     setForm({ ...EMPTY_FORM });
     toast.success(editingId ? "Dados atualizados." : "Atleta cadastrado.");
@@ -1152,11 +1162,18 @@ function Atletas() {
             )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Número *</Label>
+                <Label htmlFor="athlete-bib">Número *</Label>
+                <div className="flex gap-2">
                 <Input
+                  id="athlete-bib"
+                  readOnly={!!editingId && !changingBib}
                   value={form.bib_number}
                   onChange={(e) => setForm({ ...form, bib_number: e.target.value })}
                 />
+                {editingId && !changingBib && <Button type="button" variant="outline" onClick={() => setChangingBib(true)}><Pencil className="size-4" />Alterar número</Button>}
+                </div>
+                <p role="status" className={`text-sm ${bibCheck.canSave ? "text-success" : bibCheck.conflict || bibCheck.isError ? "text-destructive" : "text-muted-foreground"}`}>{bibCheck.message}</p>
+                {bibCheck.isError && <Button type="button" variant="outline" size="sm" onClick={() => void bibCheck.retry()}>Verificar novamente</Button>}
               </div>
             </div>
             <div
@@ -1395,7 +1412,7 @@ function Atletas() {
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={() => void saveAthlete()} disabled={bibDuplicate}>Salvar</Button>
+            <Button onClick={() => void saveAthlete()} disabled={bibDuplicate || !bibCheck.canSave}>Salvar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

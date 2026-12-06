@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ClipboardList, Search } from "lucide-react";
+import { CheckCircle2, ClipboardList, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useCurrentEvent } from "@/hooks/useEvents";
+import { useBibAvailability } from "@/hooks/useBibAvailability";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { formatDateTime } from "@/lib/cronochip";
 
@@ -28,7 +29,7 @@ type Request = Database["public"]["Tables"]["athlete_correction_requests"]["Row"
 type Athlete = Database["public"]["Tables"]["athletes"]["Row"];
 const fields = [
   ["name", "Nome"], ["birth_date", "Nascimento"], ["equipe", "Equipe"], ["gender", "Sexo"], ["city", "Cidade"],
-  ["modality", "Modalidade"], ["category", "Categoria"], ["phone", "Telefone"], ["email", "E-mail"],
+  ["modality", "Modalidade"], ["category", "Categoria"], ["phone", "Telefone"], ["shirt_size", "Camisa"],
 ] as const;
 
 function Pendencias() {
@@ -43,6 +44,8 @@ function Pendencias() {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
+  const [changingBib, setChangingBib] = useState(false);
+  const bibCheck = useBibAvailability(editing?.request.event_id, editing?.athlete.id ?? null, form["bib_number"] ?? "", !!editing);
   const { data: rows = [], isPending, isError, refetch } = useQuery({ queryKey: ["correction-requests", eventId], enabled: allowed && !!eventId,
     queryFn: async () => {
       if (!eventId) return [];
@@ -50,7 +53,7 @@ function Pendencias() {
     }, refetchInterval: 30000,
   });
   const extras = (event?.custom_field_labels ?? []).map((label, index) => [`custom_${index + 1}`, label] as const).filter(([,label]) => label);
-  const editFields = [...fields, ...extras];
+  const editFields = [["bib_number", "Número de peito"] as const, ...fields, ...extras];
   async function openCorrection(request: Request) {
     setOpening(request.id);
     try {
@@ -58,15 +61,17 @@ function Pendencias() {
       if (error || !data) throw error;
       const values: Record<string, string> = {};
       for (const [key] of editFields) values[key] = String(data[key as keyof Athlete] ?? "");
-      setForm(values); setNote(""); setEditing({ request, athlete: data });
+      setForm(values); setNote(""); setChangingBib(false); setEditing({ request, athlete: data });
     } catch { toast.error("Não foi possível carregar os dados do atleta."); }
     finally { setOpening(null); }
   }
   async function resolve() {
     if (!editing || saving) return;
+    if (!bibCheck.canSave) { toast.error(bibCheck.message); return; }
     const changes: Record<string, string> = {};
     for (const [key] of editFields) {
-      const value = (form[key] ?? "").trim();
+      const raw = (form[key] ?? "").trim();
+      const value = key === "shirt_size" ? raw.toUpperCase() : raw;
       if (value !== String(editing.athlete[key as keyof Athlete] ?? "")) changes[key] = value;
     }
     if (!form["name"]?.trim()) { toast.error("Informe o nome do atleta."); return; }
@@ -75,9 +80,9 @@ function Pendencias() {
     try {
       const { error } = await supabase.rpc("resolve_athlete_correction", { _request_id: editing.request.id, _changes: changes, _note: note.trim() });
       if (error) throw error;
-      await Promise.all([qc.invalidateQueries({ queryKey: ["correction-requests", eventId] }), qc.invalidateQueries({ queryKey: ["athletes", eventId] })]);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["correction-requests", eventId] }), qc.invalidateQueries({ queryKey: ["athletes", eventId] }), qc.invalidateQueries({ queryKey: ["bib-availability", eventId] })]);
       setEditing(null); toast.success("Pendência resolvida. Dados salvos.");
-    } catch { toast.error("Não foi possível resolver. Confira os dados e tente novamente."); }
+    } catch (error) { toast.error("Não foi possível resolver.", { description: error && typeof error === "object" && "message" in error ? String(error.message) : "Confira os dados e tente novamente." }); void bibCheck.retry(); }
     finally { setSaving(false); }
   }
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -94,9 +99,9 @@ function Pendencias() {
       </div>}
     </>}
     <Dialog open={!!editing} onOpenChange={(open) => { if (!open && !saving) setEditing(null); }}><DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Corrigir / resolver pendência</DialogTitle><DialogDescription className="whitespace-pre-wrap break-words">{editing?.request.observation}</DialogDescription></DialogHeader>
-      <form onSubmit={(e) => { e.preventDefault(); void resolve(); }} className="space-y-5"><div className="grid gap-3 sm:grid-cols-2">{editFields.map(([key,label]) => <div key={key} className="space-y-1.5"><Label htmlFor={`correction-${key}`}>{label}</Label><Input id={`correction-${key}`} type={key === "birth_date" ? "date" : "text"} required={["name", "birth_date", "modality", "category"].includes(key)} maxLength={500} value={form[key] ?? ""} onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))} /></div>)}</div>
+      <form onSubmit={(e) => { e.preventDefault(); void resolve(); }} className="space-y-5"><div className="grid gap-3 sm:grid-cols-2">{editFields.map(([key,label]) => <div key={key} className="space-y-1.5"><Label htmlFor={`correction-${key}`}>{label}</Label><div className="flex gap-2"><Input id={`correction-${key}`} type={key === "birth_date" ? "date" : "text"} readOnly={key === "bib_number" && !changingBib} required={["bib_number", "name", "birth_date", "modality", "category"].includes(key)} maxLength={500} value={form[key] ?? ""} onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))} />{key === "bib_number" && !changingBib && <Button type="button" variant="outline" onClick={() => setChangingBib(true)}><Pencil className="size-4" />Alterar número</Button>}</div>{key === "bib_number" && <><p role="status" className={`text-sm ${bibCheck.canSave ? "text-success" : bibCheck.conflict || bibCheck.isError ? "text-destructive" : "text-muted-foreground"}`}>{bibCheck.message}</p>{bibCheck.isError && <Button type="button" variant="outline" size="sm" onClick={() => void bibCheck.retry()}>Verificar novamente</Button>}</>}</div>)}</div>
         <div className="space-y-1.5"><Label htmlFor="resolution-note">Observação da resolução</Label><Textarea id="resolution-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></div>
-        <DialogFooter><Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>Cancelar</Button><Button type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar e marcar como resolvida"}</Button></DialogFooter>
+        <DialogFooter><Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>Cancelar</Button><Button type="submit" disabled={saving || !bibCheck.canSave}>{saving ? "Salvando…" : "Salvar e marcar como resolvida"}</Button></DialogFooter>
       </form></DialogContent></Dialog>
   </AppShell>;
 }
