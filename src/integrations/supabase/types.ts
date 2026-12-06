@@ -29,6 +29,7 @@ export type Database = {
           resolved_by_name: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           created_at?: string
@@ -118,6 +119,7 @@ export type Database = {
           registration_status: string
           shirt_size: string | null
         }
+        ComputedFields: never
         Insert: {
           bib_number?: string | null
           birth_date?: string | null
@@ -199,6 +201,7 @@ export type Database = {
           user_id: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -240,6 +243,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           mode?: string
@@ -275,6 +279,7 @@ export type Database = {
           third_party_cpf: string | null
           third_party_name: string | null
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           cancel_reason?: string | null
@@ -356,6 +361,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           can_cancel_deliveries?: boolean
           can_import_athletes?: boolean
@@ -410,6 +416,7 @@ export type Database = {
           state: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           allow_organizer_import?: boolean
@@ -473,6 +480,7 @@ export type Database = {
           quantity_initial: number
           size: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -510,6 +518,7 @@ export type Database = {
           name: string
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           kit_id: string
@@ -541,6 +550,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -578,6 +588,7 @@ export type Database = {
           name: string
           start_time: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -617,6 +628,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           cpf?: string | null
           created_at?: string
@@ -652,6 +664,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_user_id?: string | null
           can_cancel_deliveries?: boolean
@@ -707,6 +720,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code_hash: string
           cpf: string
@@ -753,6 +767,7 @@ export type Database = {
           qr_code: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           cpf: string
@@ -799,6 +814,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -880,7 +896,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_valid_cpf: { Args: { _cpf: string }; Returns: boolean }
       list_team_invites: {
         Args: { _event_id: string }

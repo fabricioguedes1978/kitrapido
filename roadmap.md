@@ -1,9 +1,10 @@
 # Roadmap
 
-- [ ] Incluir camisa e troca de número nas pendências, retirar e-mail e preservar os demais campos.
-- [ ] Verificar disponibilidade do número antes de salvar em Atletas e Pendências, com proteção no banco e testes.
-- [ ] Validar resolução completa sem alterar entregas existentes.
+- [x] Incluir camisa e troca de número nas pendências, retirar e-mail e preservar os demais campos.
+- [x] Verificar disponibilidade do número antes de salvar em Atletas e Pendências, com proteção no banco e testes aprovados.
+- [ ] Validar resolução completa com login: bloqueado porque a criação da conta de teste foi recusada pelas regras de cadastro; nenhum atleta real foi modificado.
 - [ ] Solicitar publicação após concluir testes e verificar segurança.
+- [x] Exibir nome do operador na Auditoria, inclusive nos registros antigos que mostram login técnico; testes aprovados, sem regravar histórico.
 
 - [x] Ampliar o número de peito e seu título somente na prévia; imagens reais conferidas no computador e celular, sem corte nem erros, sem publicar.
 

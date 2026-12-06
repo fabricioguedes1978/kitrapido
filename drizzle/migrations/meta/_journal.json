@@ -78,6 +78,13 @@
       "when": 1792448497514,
       "tag": "0010_kit_lookup_all_pickup_name",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796517551032,
+      "tag": "0011_allow_bib_and_shirt_corrections",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { decodeQrPayload } from "./qr-payload";
+import { isOperatorName } from "./audit-operator";
 
 export const SHIRT_SIZES = ["PP", "P", "M", "G", "GG", "XG"] as const;
 
@@ -135,9 +136,14 @@ export async function logAudit(entry: {
 }) {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return;
+  let operatorName = isOperatorName(entry.userName) ? entry.userName?.trim() ?? null : null;
+  if (!operatorName) {
+    const { data: profile } = await supabase.from("profiles").select("name").eq("id", data.user.id).maybeSingle();
+    operatorName = isOperatorName(profile?.name) ? profile?.name.trim() ?? null : null;
+  }
   await supabase.from("audit_logs").insert({
     user_id: data.user.id,
-    user_name: entry.userName ?? data.user.email ?? null,
+    user_name: operatorName,
     event_id: entry.eventId ?? null,
     action: entry.action,
     entity: entry.entity ?? null,

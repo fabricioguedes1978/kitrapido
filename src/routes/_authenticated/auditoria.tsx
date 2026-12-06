@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentEvent } from "@/hooks/useEvents";
 import { formatDateTime } from "@/lib/cronochip";
 import { describeAuditRecord } from "@/lib/audit-description";
+import { auditOperatorName, isOperatorName } from "@/lib/audit-operator";
 
 export const Route = createFileRoute("/_authenticated/auditoria")({
   head: () => ({
@@ -36,12 +37,21 @@ function Auditoria() {
       if (!eventId) return [];
       const { data, error } = await supabase
         .from("audit_logs")
-        .select("id,user_name,action,entity,created_at,old_data,new_data")
+        .select("id,user_id,user_name,action,entity,created_at,old_data,new_data")
         .eq("event_id", eventId)
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
-      return (data ?? []).map((log) => ({ ...log, display: describeAuditRecord(log) }));
+      const rows = data ?? [];
+      const missingNames = rows.filter((log) => !isOperatorName(log.user_name));
+      const ids = [...new Set(missingNames.flatMap((log) => log.user_id ? [log.user_id] : []))];
+      const emails = [...new Set(missingNames.flatMap((log) => !log.user_id && log.user_name?.includes("@") ? [log.user_name.trim()] : []))];
+      const [byId, byEmail] = await Promise.all([
+        ids.length ? supabase.from("profiles").select("id,name,email").in("id", ids) : Promise.resolve({ data: [] }),
+        emails.length ? supabase.from("profiles").select("id,name,email").in("email", emails) : Promise.resolve({ data: [] }),
+      ]);
+      const profiles = [...(byId.data ?? []), ...(byEmail.data ?? [])];
+      return rows.map((log) => ({ ...log, operatorName: auditOperatorName(log, profiles), display: describeAuditRecord(log) }));
     },
   });
 
@@ -55,7 +65,7 @@ function Auditoria() {
     if (!query) return logs;
 
     return logs.filter((log) =>
-      [log.user_name, log.action, log.display.action, log.display.description].some((value) =>
+      [log.operatorName, log.action, log.display.action, log.display.description].some((value) =>
         (value ?? "")
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
@@ -91,7 +101,7 @@ function Auditoria() {
               {filteredLogs.map((l) => (
                 <TableRow key={l.id}>
                   <TableCell className="numeric whitespace-nowrap">{formatDateTime(l.created_at)}</TableCell>
-                  <TableCell className="max-w-[180px] truncate">{l.user_name ?? "—"}</TableCell>
+                  <TableCell className="min-w-[140px] max-w-[240px] whitespace-normal break-words">{l.operatorName}</TableCell>
                   <TableCell className="whitespace-nowrap font-medium">{l.display.action}</TableCell>
                   <TableCell className="min-w-[220px] max-w-[480px] whitespace-normal break-words">{l.display.description}</TableCell>
                 </TableRow>
