@@ -3,6 +3,7 @@
 - [ ] Incluir camisa e troca de número nas pendências, retirar e-mail e preservar os demais campos.
 - [ ] Verificar disponibilidade do número antes de salvar em Atletas e Pendências, com proteção no banco e testes.
 - [ ] Validar resolução completa sem alterar entregas existentes.
+- [ ] Solicitar publicação após concluir testes e verificar segurança.
 
 - [x] Ampliar o número de peito e seu título somente na prévia; imagens reais conferidas no computador e celular, sem corte nem erros, sem publicar.
 
