@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ClipboardList, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, PageHeader } from "@/components/AppShell";
+import { AthleteOptionSelect } from "@/components/AthleteOptionSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCurrentEvent } from "@/hooks/useEvents";
 import { useBibAvailability } from "@/hooks/useBibAvailability";
 import { fetchAllRows } from "@/lib/fetch-all";
+import { uniqueAthleteOptions } from "@/lib/athlete-options";
 import { formatDateTime } from "@/lib/cronochip";
 
 export const Route = createFileRoute("/_authenticated/pendencias")({
@@ -27,6 +29,10 @@ export const Route = createFileRoute("/_authenticated/pendencias")({
 });
 type Request = Database["public"]["Tables"]["athlete_correction_requests"]["Row"];
 type Athlete = Database["public"]["Tables"]["athletes"]["Row"];
+type OptionAthlete = Pick<
+  Athlete,
+  "modality" | "category" | "shirt_size" | "custom_1" | "custom_2" | "custom_3" | "custom_4" | "custom_5"
+>;
 const fields = [
   ["name", "Nome"], ["birth_date", "Nascimento"], ["equipe", "Equipe"], ["gender", "Sexo"], ["city", "Cidade"],
   ["modality", "Modalidade"], ["category", "Categoria"], ["phone", "Telefone"], ["shirt_size", "Camisa"],
@@ -52,6 +58,33 @@ function Pendencias() {
       return fetchAllRows<Request & { athletes: { name: string; bib_number: string | null } | null }>(() => supabase.from("athlete_correction_requests").select("*,athletes(name,bib_number)").eq("event_id", eventId).order("created_at", { ascending: false }));
     }, refetchInterval: 30000,
   });
+  const { data: optionAthletes = [] } = useQuery({
+    queryKey: ["athlete-field-options", eventId],
+    enabled: allowed && !!eventId,
+    queryFn: async () => {
+      if (!eventId) return [];
+      return fetchAllRows<OptionAthlete>(() =>
+        supabase
+          .from("athletes")
+          .select("modality,category,shirt_size,custom_1,custom_2,custom_3,custom_4,custom_5")
+          .eq("event_id", eventId),
+      );
+    },
+  });
+  const optionLists = useMemo<Record<string, string[]>>(
+    () => ({
+      gender: ["MASCULINO", "FEMININO"],
+      modality: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.modality)),
+      category: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.category)),
+      shirt_size: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.shirt_size?.toUpperCase())),
+      custom_1: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.custom_1)),
+      custom_2: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.custom_2)),
+      custom_3: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.custom_3)),
+      custom_4: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.custom_4)),
+      custom_5: uniqueAthleteOptions(optionAthletes.map((athlete) => athlete.custom_5)),
+    }),
+    [optionAthletes],
+  );
   const extras = (event?.custom_field_labels ?? []).map((label, index) => [`custom_${index + 1}`, label] as const).filter(([,label]) => label);
   const editFields = [["bib_number", "Número de peito"] as const, ...fields, ...extras];
   async function openCorrection(request: Request) {
@@ -80,7 +113,7 @@ function Pendencias() {
     try {
       const { error } = await supabase.rpc("resolve_athlete_correction", { _request_id: editing.request.id, _changes: changes, _note: note.trim() });
       if (error) throw error;
-      await Promise.all([qc.invalidateQueries({ queryKey: ["correction-requests", eventId] }), qc.invalidateQueries({ queryKey: ["athletes", eventId] }), qc.invalidateQueries({ queryKey: ["bib-availability", eventId] })]);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["correction-requests", eventId] }), qc.invalidateQueries({ queryKey: ["athletes", eventId] }), qc.invalidateQueries({ queryKey: ["bib-availability", eventId] }), qc.invalidateQueries({ queryKey: ["athlete-field-options", eventId] })]);
       setEditing(null); toast.success("Pendência resolvida. Dados salvos.");
     } catch (error) { toast.error("Não foi possível resolver.", { description: error && typeof error === "object" && "message" in error ? String(error.message) : "Confira os dados e tente novamente." }); void bibCheck.retry(); }
     finally { setSaving(false); }
@@ -99,7 +132,36 @@ function Pendencias() {
       </div>}
     </>}
     <Dialog open={!!editing} onOpenChange={(open) => { if (!open && !saving) setEditing(null); }}><DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto"><DialogHeader><DialogTitle>Corrigir / resolver pendência</DialogTitle><DialogDescription className="whitespace-pre-wrap break-words">{editing?.request.observation}</DialogDescription></DialogHeader>
-      <form onSubmit={(e) => { e.preventDefault(); void resolve(); }} className="space-y-5"><div className="grid gap-3 sm:grid-cols-2">{editFields.map(([key,label]) => <div key={key} className="space-y-1.5"><Label htmlFor={`correction-${key}`}>{label}</Label><div className="flex gap-2"><Input id={`correction-${key}`} type={key === "birth_date" ? "date" : "text"} readOnly={key === "bib_number" && !changingBib} required={["bib_number", "name", "birth_date", "modality", "category"].includes(key)} maxLength={500} value={form[key] ?? ""} onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))} />{key === "bib_number" && !changingBib && <Button type="button" variant="outline" onClick={() => setChangingBib(true)}><Pencil className="size-4" />Alterar número</Button>}</div>{key === "bib_number" && <><p role="status" className={`text-sm ${bibCheck.canSave ? "text-success" : bibCheck.conflict || bibCheck.isError ? "text-destructive" : "text-muted-foreground"}`}>{bibCheck.message}</p>{bibCheck.isError && <Button type="button" variant="outline" size="sm" onClick={() => void bibCheck.retry()}>Verificar novamente</Button>}</>}</div>)}</div>
+      <form onSubmit={(e) => { e.preventDefault(); void resolve(); }} className="space-y-5"><div className="grid gap-3 sm:grid-cols-2">{editFields.map(([key, label]) => {
+        const value = form[key] ?? "";
+        const required = ["bib_number", "name", "birth_date", "modality", "category"].includes(key);
+        const selectable = key === "gender" || key === "modality" || key === "category" || key === "shirt_size" || key.startsWith("custom_");
+        return <div key={key} className="space-y-1.5">
+          <Label htmlFor={`correction-${key}`}>{label}{required ? " *" : ""}</Label>
+          {selectable ? <AthleteOptionSelect
+            id={`correction-${key}`}
+            value={value}
+            options={optionLists[key] ?? []}
+            onChange={(next) => setForm((current) => ({ ...current, [key]: next }))}
+            placeholder={`Selecione ${label.toLowerCase()}`}
+            newValuePlaceholder={`Digite ${label.toLowerCase()}`}
+            required={required}
+            uppercase={key === "shirt_size"}
+          /> : <div className="flex gap-2">
+            <Input
+              id={`correction-${key}`}
+              type={key === "birth_date" ? "date" : "text"}
+              readOnly={key === "bib_number" && !changingBib}
+              required={required}
+              maxLength={500}
+              value={value}
+              onChange={(e) => setForm((current) => ({ ...current, [key]: e.target.value }))}
+            />
+            {key === "bib_number" && !changingBib && <Button type="button" variant="outline" onClick={() => setChangingBib(true)}><Pencil className="size-4" />Alterar número</Button>}
+          </div>}
+          {key === "bib_number" && <><p role="status" className={`text-sm ${bibCheck.canSave ? "text-success" : bibCheck.conflict || bibCheck.isError ? "text-destructive" : "text-muted-foreground"}`}>{bibCheck.message}</p>{bibCheck.isError && <Button type="button" variant="outline" size="sm" onClick={() => void bibCheck.retry()}>Verificar novamente</Button>}</>}
+        </div>;
+      })}</div>
         <div className="space-y-1.5"><Label htmlFor="resolution-note">Observação da resolução</Label><Textarea id="resolution-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} /></div>
         <DialogFooter><Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>Cancelar</Button><Button type="submit" disabled={saving || !bibCheck.canSave}>{saving ? "Salvando…" : "Salvar e marcar como resolvida"}</Button></DialogFooter>
       </form></DialogContent></Dialog>

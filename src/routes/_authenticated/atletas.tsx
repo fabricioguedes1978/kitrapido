@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Download, Loader2, Pencil, Plus, QrCode, Trash2, Upload } from "lucide-react";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { AthletePendingValue } from "@/components/AthletePendingValue";
+import { AthleteOptionSelect } from "@/components/AthleteOptionSelect";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ import {
   qrPayload,
 } from "@/lib/cronochip";
 import { fetchAllRows } from "@/lib/fetch-all";
+import { uniqueAthleteOptions } from "@/lib/athlete-options";
 
 export const Route = createFileRoute("/_authenticated/atletas")({
   head: () => ({
@@ -298,6 +300,14 @@ function Atletas() {
     }
     return [...set].sort();
   }, [athletes]);
+
+  const customOptions = useMemo(
+    () =>
+      Object.fromEntries(
+        CUSTOM_KEYS.map((key) => [key, uniqueAthleteOptions(athletes.map((athlete) => athlete[key]))]),
+      ) as Record<(typeof CUSTOM_KEYS)[number], string[]>,
+    [athletes],
+  );
 
   // Sexo fixo: MASCULINO / FEMININO
 
@@ -791,6 +801,7 @@ function Atletas() {
     });
     await qc.invalidateQueries({ queryKey: ["athletes", eventId] });
     await qc.invalidateQueries({ queryKey: ["bib-availability", eventId] });
+    await qc.invalidateQueries({ queryKey: ["athlete-field-options", eventId] });
     setNewOpen(false);
     setForm({ ...EMPTY_FORM });
     toast.success(editingId ? "Dados atualizados." : "Atleta cadastrado.");
@@ -1399,16 +1410,23 @@ function Atletas() {
                   onChange={(e) => setForm({ ...form, registration_number: e.target.value })}
                 />
               </div>
-              {CUSTOM_KEYS.map((key, i) => (
-                <div key={key} className="space-y-1.5">
-                  <Label>{event?.custom_field_labels?.[i]?.trim() || `Campo extra ${i + 1}`}</Label>
-                  <Input
-                    disabled={bibDuplicate}
-                    value={form[key]}
-                    onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  />
-                </div>
-              ))}
+              {CUSTOM_KEYS.map((key, i) => {
+                const label = event?.custom_field_labels?.[i]?.trim() || `Campo extra ${i + 1}`;
+                return (
+                  <div key={key} className="space-y-1.5">
+                    <Label htmlFor={`athlete-${key}`}>{label}</Label>
+                    <AthleteOptionSelect
+                      id={`athlete-${key}`}
+                      disabled={bibDuplicate}
+                      value={form[key]}
+                      options={customOptions[key]}
+                      onChange={(value) => setForm((current) => ({ ...current, [key]: value }))}
+                      placeholder={`Selecione ${label.toLowerCase()}`}
+                      newValuePlaceholder={`Digite ${label.toLowerCase()}`}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
           <DialogFooter>

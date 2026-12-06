@@ -1,5 +1,6 @@
 # Roadmap
 
+- [x] Adicionar seleção por opções do evento em Pendências e nos campos extras de Atletas, mantendo digitação de novo valor; 18 testes aprovados, telas reais verificadas no computador e celular sem salvar dados, segurança básica sem achados.
 - [x] Incluir camisa e troca de número nas pendências, retirar e-mail e preservar os demais campos.
 - [x] Verificar disponibilidade do número antes de salvar em Atletas e Pendências, com proteção no banco e testes aprovados.
 - [ ] Validar resolução completa com login: bloqueado porque a criação da conta de teste foi recusada pelas regras de cadastro; nenhum atleta real foi modificado.
