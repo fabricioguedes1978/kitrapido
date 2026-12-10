@@ -19,3 +19,4 @@
 - Derive audit labels and descriptions in a browser-safe presentation helper from existing logs; preserve original history and only name allowlisted changed fields to avoid exposing secrets.
 - Resolve missing or login-based audit operator names through RLS-accessible profiles, retaining human historical names and user IDs; this improves identification without rewriting history or inventing operators.
 - Fetch the Central's delivery records with the shared pagination helper and a deterministic timestamp/id order; counts and delivery details must not be truncated by the per-request row limit.
+- Sort athlete exports in a browser-safe pure helper using Portuguese name collation or natural numeric collation without stripping bib punctuation; this preserves team identifiers and keeps ordering testable without mutating the roster.

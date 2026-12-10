@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,7 @@ import {
 } from "@/lib/cronochip";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { uniqueAthleteOptions } from "@/lib/athlete-options";
+import { DEFAULT_ATHLETE_EXPORT_ORDER, sortAthletesForExport, type AthleteExportOrder } from "@/lib/athlete-export-order";
 
 export const Route = createFileRoute("/_authenticated/atletas")({
   head: () => ({
@@ -238,6 +240,7 @@ function Atletas() {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFields, setExportFields] = useState<ExportKey[]>([...EXPORT_KEYS]);
+  const [exportOrder, setExportOrder] = useState<AthleteExportOrder>(DEFAULT_ATHLETE_EXPORT_ORDER);
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({ ...EMPTY_FORM });
@@ -834,6 +837,7 @@ function Atletas() {
 
   function openExport() {
     setExportFields([...EXPORT_KEYS]);
+    setExportOrder(DEFAULT_ATHLETE_EXPORT_ORDER);
     setExportOpen(true);
   }
 
@@ -847,11 +851,7 @@ function Atletas() {
     const columns = exportColumns.filter((column) => exportFields.includes(column.key));
     if (!columns.length) return;
     const headers = columns.map((column) => column.label);
-    const sorted = [...athletes].sort((a, b) => {
-      const na = parseInt(String(a.bib_number ?? "").replace(/\D/g, ""), 10) || Infinity;
-      const nb = parseInt(String(b.bib_number ?? "").replace(/\D/g, ""), 10) || Infinity;
-      return na - nb;
-    });
+    const sorted = sortAthletesForExport(athletes, exportOrder);
     const rows = sorted.map((athlete) => columns.map((column) => column.value(athlete).toUpperCase()));
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
     ws["!cols"] = headers.map((header, index) => ({
@@ -1460,6 +1460,18 @@ function Atletas() {
           <DialogHeader>
             <DialogTitle>Escolha os dados da planilha</DialogTitle>
           </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="export-order">Ordenar por</Label>
+            <Select value={exportOrder} onValueChange={(value) => {
+              if (value === "number" || value === "name") setExportOrder(value);
+            }}>
+              <SelectTrigger id="export-order"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="number">Número de peito (menor para maior)</SelectItem>
+                <SelectItem value="name">Nome do atleta (A–Z)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <p className="text-muted-foreground text-sm">
             Marque os dados que deseja incluir no arquivo dos inscritos.
           </p>

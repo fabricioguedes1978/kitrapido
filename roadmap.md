@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Adicionar escolha de ordenação por nome ou número na exportação de atletas, preservando números de equipe; 6 testes aprovados, dois downloads com 61 atletas conferidos e seleção verificada no celular, sem alterar inscrições.
+
 - [x] Unificar pendências abertas do mesmo atleta, anexando novas observações com data, hora e operador; 6 registros duplicados consolidados em 2 pendências, total aberto reduzido de 23 para 19 sem perder observações, proteção contra duplicidade e 22 testes aprovados; inclusão e complemento validados no banco com reversão e tela verificada com dados simulados.
 - [x] Adicionar seleção por opções do evento em Pendências e nos campos extras de Atletas, mantendo digitação de novo valor; 18 testes aprovados, telas reais verificadas no computador e celular sem salvar dados, segurança básica sem achados.
 - [x] Incluir camisa e troca de número nas pendências, retirar e-mail e preservar os demais campos.
